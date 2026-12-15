@@ -8,8 +8,9 @@
             <button type="button" class="modal-close">&times;</button>
         </div>
 
-        {{-- The partial view from the controller is loaded in here --}}
-        <div class="modal-body"></div>
+        <div class="modal-body">
+            {{ $slot }}
+        </div>
 
     </div>
 </div>

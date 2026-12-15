@@ -17,10 +17,32 @@ class TaskController extends Controller
     {
         $user = $request->user();
 
-        $tasks = $user->is_admin() ? Task::latest()->get() :
-            $user->tasks()->latest()->get();
+        // Get tasks based on user role
+        $query = $user->is_admin()
+            ? Task::query()
+            : $user->tasks();
 
-        return view("tasks.index", compact('tasks'));
+        // Search tasks by title
+        if ($request->filled('search')) {
+            $query->where(
+                'title',
+                'like',
+                '%' . $request->search . '%'
+            );
+        }
+
+        // Get 5 tasks per page
+        $tasks = $query->latest()
+            ->paginate(5)
+            ->withQueryString();
+
+        // Return JSON for Fetch requests
+        if ($request->ajax()) {
+            return response()->json($tasks, 200);
+        }
+
+        // Return normal Blade view
+        return view('tasks.index', compact('tasks'));
     }
 
     /**
@@ -28,7 +50,7 @@ class TaskController extends Controller
      */
     public function create()
     {
-        return view("tasks.create");
+        return view('tasks.create');
     }
 
     /**
@@ -50,8 +72,9 @@ class TaskController extends Controller
      */
     public function show(Task $task)
     {
-        Gate::authorize("manage-tasks", $task);
-        return view('tasks.show', compact("task"));
+        Gate::authorize('manage-tasks', $task);
+
+        return view('tasks.show', compact('task'));
     }
 
     /**
@@ -59,7 +82,8 @@ class TaskController extends Controller
      */
     public function edit(Task $task)
     {
-        Gate::authorize("manage-tasks", $task);
+        Gate::authorize('manage-tasks', $task);
+
         return view('tasks.edit', compact('task'));
     }
 
@@ -68,7 +92,8 @@ class TaskController extends Controller
      */
     public function update(UpdateTaskRequest $request, Task $task)
     {
-        Gate::authorize("manage-tasks", $task);
+        Gate::authorize('manage-tasks', $task);
+
         $validated = $request->validated();
 
         $task->update($validated);
@@ -83,11 +108,12 @@ class TaskController extends Controller
      */
     public function destroy(Task $task)
     {
-        Gate::authorize("manage-tasks", $task);
+        Gate::authorize('manage-tasks', $task);
+
         $task->delete();
 
         return redirect()
             ->route('tasks.index')
-            ->with("success", "Task deleted successfully.");
+            ->with('success', 'Task deleted successfully.');
     }
 }
